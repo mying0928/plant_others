@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>園藝資材數位管家</title>
+    <!-- 引入 Tailwind CSS (現代化樣式庫) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Lucide Icons (圖示庫) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- 設定字型 -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- 引入自訂樣式 -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-10">
+
+    <!-- Header 頂部區塊 -->
+    <div class="bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-4 md:py-6">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 mb-4">
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-bold flex items-center gap-2">
+                        <i data-lucide="leaf"></i> 園藝資材數位管家
+                    </h1>
+                    <p class="text-emerald-100 text-sm mt-1">玫瑰 · 草莓 · 水芋 · 園丁專用資料庫 (Ver 9.0)</p>
+                </div>
+                <button onclick="toggleCalculator()" class="bg-white/20 hover:bg-white/30 text-white px-4 py-2 rounded-lg backdrop-blur-sm flex items-center gap-2 transition-all shadow-sm border border-white/20">
+                    <i data-lucide="calculator"></i>
+                    <span>稀釋計算機</span>
+                </button>
+            </div>
+
+            <!-- 搜尋框 -->
+            <div class="relative max-w-2xl mx-auto md:mx-0 w-full">
+                <input type="text" id="searchInput" placeholder="🔍&nbsp;搜尋名稱、症狀 (如：黃葉、蟲、爛果)..." 
+                    class="w-full p-3 md:p-4 rounded-xl text-slate-700 shadow-md focus:outline-none focus:ring-4 focus:ring-emerald-300 transition-all placeholder-slate-400"
+                    oninput="filterMaterials()">
+            </div>
+        </div>
+    </div>
+
+    <!-- 主要內容區 -->
+    <div class="max-w-6xl mx-auto px-4 mt-6">
+        
+        <!-- 計算機 Widget (預設隱藏) -->
+        <div id="calculatorPanel" class="hidden bg-white p-6 rounded-2xl shadow-xl mb-6 border border-slate-100 fade-in">
+            <div class="flex justify-between items-center mb-4 border-b pb-2">
+                <h3 class="text-lg font-bold text-slate-700 flex items-center gap-2">
+                    <i data-lucide="flask-conical" class="text-emerald-500"></i> 快速稀釋計算
+                </h3>
+                <button onclick="toggleCalculator()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x-circle"></i></button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-slate-500 mb-1">容器水量 (cc/ml)</label>
+                    <input type="number" id="calcWater" value="1000" oninput="calculateDose()" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none font-mono text-lg bg-slate-50">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-500 mb-1">稀釋倍數 (倍)</label>
+                    <input type="number" id="calcRatio" value="1000" oninput="calculateDose()" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none font-mono text-lg bg-slate-50">
+                </div>
+                <div class="bg-emerald-50 p-4 rounded-xl flex flex-col justify-center items-center text-center border border-emerald-100 shadow-sm">
+                    <span class="text-sm text-emerald-600 font-medium">需要加入的藥/肥量</span>
+                    <div class="text-3xl font-bold text-emerald-700 font-mono mt-1">
+                        <span id="calcResult">1.00</span> <span class="text-lg">cc (g)</span>
+                    </div>
+                    <span class="text-xs text-emerald-500 mt-1">1g 小匙約 <span id="calcSpoon">1.0</span> 匙</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 分類標籤 -->
+        <div class="flex flex-wrap gap-2 mb-6" id="categoryFilters">
+            <button onclick="setCategory('All')" class="category-btn px-4 py-2 rounded-full text-sm font-medium transition-all bg-slate-800 text-white shadow-md transform scale-105" data-cat="All">全部顯示</button>
+            <button onclick="setCategory('肥料')" class="category-btn px-4 py-2 rounded-full text-sm font-medium transition-all bg-white text-slate-600 hover:bg-emerald-50 border border-slate-200" data-cat="肥料">🌱 肥料</button>
+            <button onclick="setCategory('液肥/化工')" class="category-btn px-4 py-2 rounded-full text-sm font-medium transition-all bg-white text-slate-600 hover:bg-blue-50 border border-slate-200" data-cat="液肥/化工">🧪 液肥/化工</button>
+            <button onclick="setCategory('藥劑')" class="category-btn px-4 py-2 rounded-full text-sm font-medium transition-all bg-white text-slate-600 hover:bg-rose-50 border border-slate-200" data-cat="藥劑">🐞 藥劑</button>
+            <button onclick="setCategory('土壤/特殊')" class="category-btn px-4 py-2 rounded-full text-sm font-medium transition-all bg-white text-slate-600 hover:bg-amber-50 border border-slate-200" data-cat="土壤/特殊">🍂 土壤/特殊</button>
+        </div>
+
+        <!-- 卡片網格區 -->
+        <div id="materialsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- 卡片會由 JavaScript 自動生成 -->
+        </div>
+
+        <!-- 無結果提示 -->
+        <div id="noResults" class="hidden text-center py-20">
+            <div class="inline-block p-4 bg-slate-100 rounded-full mb-4">
+                <i data-lucide="search-x" class="w-8 h-8 text-slate-400"></i>
+            </div>
+            <h3 class="text-lg font-medium text-slate-600">找不到相關資材</h3>
+            <p class="text-slate-400 mt-2">試試搜尋「長葉」、「蟲」或「玫瑰」...</p>
+        </div>
+        
+    </div>
+
+    <!-- 頁尾 -->
+    <div class="text-center text-slate-400 text-sm mt-12 pb-6 border-t border-slate-200 pt-6 mx-auto max-w-6xl">
+        <p>Garden Manager Ver 9.0 | Designed for your garden</p>
+    </div>
+
+    <!-- 引入資料與邏輯腳本 -->
+    <script src="gardenData.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
