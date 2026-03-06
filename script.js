@@ -78,6 +78,80 @@ function getCategoryStyle(cat) {
     return { bg: 'bg-gray-100', text: 'text-gray-800', icon: 'info' };
 }
 
+// 新增：產生稀釋說明的 HTML
+function getDilutionHTML(item) {
+    const ratioStr = item.foliar || item.root;
+    if (!ratioStr || typeof ratioStr !== 'string' || ratioStr.includes('說明')) {
+        return '';
+    }
+
+    const roundToSafe = (num) => Math.ceil(num * 2) / 2;
+    const formatGrams = (num) => {
+        if (num === 0) return '0g';
+        // 使用 toFixed(1) 避免浮點數問題，並用正則表達式移除不必要的 .0
+        return `${num.toFixed(1).replace(/\.0$/, '')}g`;
+    };
+
+    let calculations = [];
+    const waterVolumes = [500, 1000, 6000];
+    const volumeLabels = ['500ml', '1000ml', '6L'];
+
+    if (ratioStr.includes('ppm')) {
+        const ppmMatch = ratioStr.match(/(\d+)\s*ppm/);
+        if (ppmMatch) {
+            const ppm = parseFloat(ppmMatch[1]);
+            calculations = waterVolumes.map(water => (water / 1000) * (ppm / 1000) * 1000); // g
+        }
+    } else if (ratioStr.includes('~')) {
+        const parts = ratioStr.replace('倍', '').split('~');
+        const minRatio = parseFloat(parts[0]);
+        const maxRatio = parseFloat(parts[1]);
+        if (!isNaN(minRatio) && !isNaN(maxRatio)) {
+            const minCalcs = waterVolumes.map(water => water / maxRatio);
+            const maxCalcs = waterVolumes.map(water => water / minRatio);
+            calculations = minCalcs.map((min, i) => [min, maxCalcs[i]]);
+        }
+    } else {
+        const ratio = parseFloat(ratioStr.replace('倍', ''));
+        if (!isNaN(ratio)) {
+            calculations = waterVolumes.map(water => water / ratio);
+        }
+    }
+
+    if (calculations.length === 0) {
+        return '';
+    }
+    
+    let listItemsHTML = '';
+    calculations.forEach((calc, i) => {
+        let resultText;
+        if (Array.isArray(calc)) {
+            const [min, max] = calc;
+            resultText = `${formatGrams(roundToSafe(min))} - ${formatGrams(roundToSafe(max))}`;
+        } else {
+            resultText = formatGrams(roundToSafe(calc));
+        }
+        listItemsHTML += `<li class="flex justify-between items-center text-sm"><span class="text-slate-500">${volumeLabels[i]} 水:</span> <span class="font-bold text-slate-800 font-mono">${resultText}</span></li>`;
+    });
+
+    const title = item.foliar ? '葉噴' : '灌根';
+    const originalRatio = item.foliar || item.root;
+
+    return `
+        <div class="col-span-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
+            <div class="flex items-center gap-2 mb-2">
+                <i data-lucide="droplets" class="w-4 h-4 text-slate-500"></i>
+                <h4 class="text-sm font-bold text-slate-700">稀釋參考 (${title}優先)</h4>
+            </div>
+            <p class="text-xs text-slate-400 mb-2">原廠建議稀釋 <span class="font-mono font-bold">${originalRatio}</span></p>
+            <ul class="space-y-1">
+                ${listItemsHTML}
+            </ul>
+        </div>
+    `;
+}
+
+
 // 渲染卡片
 function renderMaterials() {
     const grid = document.getElementById('materialsGrid');
@@ -123,7 +197,7 @@ function renderMaterials() {
             </div>
 
             <!-- 診斷區塊 (黃色重點) -->
-            <div class="bg-amber-50 p-4 border-b border-amber-100 flex-grow">
+            <div class="bg-amber-50 p-4 border-b border-amber-100 flex-grow min-h-0">
                 <div class="flex gap-2 items-start">
                     <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5"></i>
                     <div>
@@ -151,21 +225,7 @@ function renderMaterials() {
 
                 <!-- 用量區塊 -->
                 <div class="grid grid-cols-2 gap-2 text-sm">
-                    ${(item.foliar || item.root) ? `
-                    <div class="col-span-2 grid grid-cols-2 gap-2">
-                        <div class="bg-slate-50 p-2 rounded border border-slate-100">
-                            <div class="flex items-center gap-1 text-slate-400 mb-1">
-                                <i data-lucide="leaf" class="w-3 h-3"></i> <span class="text-xs">葉噴</span>
-                            </div>
-                            <span class="font-mono font-bold text-slate-700">${item.foliar || '-'}</span>
-                        </div>
-                        <div class="bg-slate-50 p-2 rounded border border-slate-100">
-                            <div class="flex items-center gap-1 text-slate-400 mb-1">
-                                <i data-lucide="droplet" class="w-3 h-3"></i> <span class="text-xs">灌根</span>
-                            </div>
-                            <span class="font-mono font-bold text-slate-700">${item.root || '-'}</span>
-                        </div>
-                    </div>` : ''}
+                    ${getDilutionHTML(item)}
                     
                     <div class="col-span-2 bg-emerald-50 p-3 rounded border border-emerald-100">
                         <div class="flex items-center gap-1 text-emerald-600 mb-1">
